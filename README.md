@@ -1,4 +1,4 @@
-# go-review-gate
+# careem-AI-challenge
 
 An AI code reviewer for Go that validates the model's output against the file before a human sees it.
 
@@ -131,4 +131,4 @@ mistake inside a model is neither.
 - **Confidence from agreement.** G6 currently drops disagreements. Running N passes and reporting
   agreement as a confidence score is more useful than a binary.
 - **CI integration.** Non-zero exit on any surviving `major`, findings posted as PR review comments.
-# careem-AI-challenge
+
