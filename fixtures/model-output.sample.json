@@ -1,0 +1,249 @@
+{
+  "note": "curated model output — every gate has at least one finding that trips it. Real runs: npm start -- <repo url>",
+  "_README": [
+    "This file is hand-authored, not captured from a live run, and the tool says so",
+    "when it replays it. It exists so the gate layer can be demonstrated without an",
+    "API key, and so that every gate has a worked example rather than whichever",
+    "subset a particular model call happened to trip.",
+    "",
+    "The failures here are not strawmen. Each is a shape that constrained-output",
+    "review models actually produce: a line past the end of the file, a category",
+    "outside the schema, a well-argued comment about a mutex that does not exist.",
+    "",
+    "To replace this with a captured run: export ANTHROPIC_API_KEY and run",
+    "  npm start -- https://github.com/gorilla/mux",
+    "then commit the raw passes."
+  ],
+  "runs": [
+    {
+      "file": "fixtures/gorilla-mux/middleware.go",
+      "passA": [
+        {
+          "line": 59,
+          "category": "error_handling",
+          "severity": "major",
+          "identifier": "err",
+          "message": "The error from getAllMethodsForRoute is checked only to skip the header. When it is non-nil the middleware silently does nothing, so a misconfigured route produces a missing CORS header with no signal anywhere.",
+          "suggestion": "Handle the error explicitly, or document that the header is best-effort so callers know silence is expected."
+        },
+        {
+          "line": 47,
+          "category": "documentation",
+          "severity": "minor",
+          "identifier": "useInterface",
+          "message": "The doc comment says this appends a MiddlewareFunc, but the parameter is a middleware interface value. A reader matching the comment to the signature has to stop and work out which is right.",
+          "suggestion": "Change the comment to say middleware rather than MiddlewareFunc."
+        },
+        {
+          "line": 55,
+          "category": "api_design",
+          "severity": "minor",
+          "identifier": "CORSMethodMiddleware",
+          "message": "This closes over the Router and walks r.routes on every request, so its behaviour depends on which routes were registered before it ran. That ordering requirement is not visible at the call site.",
+          "suggestion": "State the ordering requirement in the doc comment, or snapshot the method set when the middleware is constructed."
+        },
+        {
+          "line": 26,
+          "category": "concurrency",
+          "severity": "major",
+          "identifier": "mu",
+          "message": "r.middlewares is appended without holding mu, so a Use call concurrent with request handling races on the slice header and can drop a middleware.",
+          "suggestion": "Guard the append with mu, or document that Use must not be called after serving begins."
+        },
+        {
+          "line": 12,
+          "category": "abstraction",
+          "severity": "minor",
+          "identifier": "middlewares",
+          "message": "The middlewares slice is duplicated on both Router and Route with identical append logic, which is a small amount of shared state worth pulling into one type.",
+          "suggestion": "Extract a middlewareChain type that both embed."
+        },
+        {
+          "line": 147,
+          "category": "control_flow",
+          "severity": "minor",
+          "identifier": "ServeHTTP",
+          "message": "The middleware chain is applied in registration order here, which reverses the nesting a reader coming from net/http would expect from the wrapping style.",
+          "suggestion": "Add a comment stating the intended execution order."
+        },
+        {
+          "line": 38,
+          "category": "performance",
+          "severity": "minor",
+          "identifier": "Use",
+          "message": "Appending one element at a time in a loop reallocates the backing array repeatedly when many middlewares are registered at once.",
+          "suggestion": "Grow the slice once with append(r.middlewares, mwf...)."
+        },
+        {
+          "line": 24,
+          "category": "api_design",
+          "severity": "critical",
+          "identifier": "Use",
+          "message": "Router.Use and Route.Use share a name but differ in return type, one returning nothing and the other returning *Route for chaining.",
+          "suggestion": "Return *Router from Router.Use for symmetry."
+        },
+        {
+          "line": 55,
+          "category": "control_flow",
+          "severity": "minor",
+          "identifier": "CORSMethodMiddleware",
+          "message": "The nested closures and the loop inside the conditional make this harder to follow than the amount of work it does warrants.",
+          "suggestion": "Lift the header-setting body into a named function."
+        },
+        {
+          "line": 67,
+          "category": "error_handling",
+          "severity": "minor",
+          "identifier": "next",
+          "message": "next.ServeHTTP is called unconditionally after the header block, so a panic in an earlier middleware leaves the response partially written with headers already set.",
+          "suggestion": "Consider a recover in the outermost middleware."
+        }
+      ],
+      "passB": [
+        {
+          "line": 59,
+          "category": "error_handling",
+          "severity": "major",
+          "identifier": "err",
+          "message": "The error returned by getAllMethodsForRoute is discarded in effect: on failure the header is simply not set and nothing is logged or returned.",
+          "suggestion": "Handle it explicitly or document the best-effort behaviour."
+        },
+        {
+          "line": 47,
+          "category": "documentation",
+          "severity": "minor",
+          "identifier": "useInterface",
+          "message": "Doc comment describes a MiddlewareFunc parameter while the signature takes the middleware interface.",
+          "suggestion": "Correct the comment to match the signature."
+        },
+        {
+          "line": 55,
+          "category": "api_design",
+          "severity": "minor",
+          "identifier": "CORSMethodMiddleware",
+          "message": "Behaviour depends on route registration order because the Router is captured and walked per request, and that requirement is invisible to callers.",
+          "suggestion": "Document the ordering requirement or snapshot at construction."
+        },
+        {
+          "line": 26,
+          "category": "concurrency",
+          "severity": "major",
+          "identifier": "mu",
+          "message": "The append to r.middlewares happens without mu held, which races against concurrent request handling.",
+          "suggestion": "Take mu around the append."
+        },
+        {
+          "line": 12,
+          "category": "abstraction",
+          "severity": "minor",
+          "identifier": "middlewares",
+          "message": "Both Router and Route carry a middlewares slice with the same append logic, which is duplicated state worth unifying.",
+          "suggestion": "Extract a shared chain type."
+        },
+        {
+          "line": 147,
+          "category": "control_flow",
+          "severity": "minor",
+          "identifier": "ServeHTTP",
+          "message": "Execution order of the chain is the reverse of what the wrapping style suggests to a net/http reader.",
+          "suggestion": "Document the order."
+        },
+        {
+          "line": 38,
+          "category": "performance",
+          "severity": "minor",
+          "identifier": "Use",
+          "message": "The one-at-a-time append in the loop causes repeated reallocation for bulk registration.",
+          "suggestion": "Use a single variadic append."
+        },
+        {
+          "line": 24,
+          "category": "api_design",
+          "severity": "critical",
+          "identifier": "Use",
+          "message": "The two Use methods share a name but differ in whether they return a value for chaining.",
+          "suggestion": "Make the return types symmetric."
+        },
+        {
+          "line": 55,
+          "category": "control_flow",
+          "severity": "minor",
+          "identifier": "CORSMethodMiddleware",
+          "message": "Nested closures plus a loop inside a conditional make the control flow heavier than the logic requires.",
+          "suggestion": "Extract the inner body."
+        }
+      ]
+    },
+    {
+      "file": "fixtures/gorilla-mux/regexp.go",
+      "passA": [
+        {
+          "line": 339,
+          "category": "api_design",
+          "severity": "minor",
+          "identifier": "setMatch",
+          "message": "setMatch mutates both m and r as side effects and returns nothing, so a caller cannot tell from the signature what it changed or whether it changed anything at all.",
+          "suggestion": "Return the populated RouteMatch, or rename to reflect that it mutates its arguments."
+        },
+        {
+          "line": 138,
+          "category": "control_flow",
+          "severity": "minor",
+          "identifier": "NumSubexp",
+          "message": "The guard compares NumSubexp against len(idxs)/2, a relationship that holds only because idxs stores paired offsets. Nothing nearby states that invariant.",
+          "suggestion": "Name the pair count in a local, or state the invariant in a comment."
+        },
+        {
+          "line": 139,
+          "category": "error_handling",
+          "severity": "major",
+          "identifier": "panic",
+          "message": "Panicking on a malformed route template turns a caller's configuration mistake into a process crash rather than a returned error.",
+          "suggestion": "Return an error from newRouteRegexp instead."
+        },
+        {
+          "line": 402,
+          "category": "concurrency",
+          "severity": "major",
+          "identifier": "mutex",
+          "message": "The compiled regexp cache is read and written without mutex protection, so concurrent route matching can observe a partially populated entry.",
+          "suggestion": "Protect the cache with a sync.RWMutex or precompile at construction."
+        }
+      ],
+      "passB": [
+        {
+          "line": 339,
+          "category": "api_design",
+          "severity": "minor",
+          "identifier": "setMatch",
+          "message": "The function mutates its RouteMatch and Route arguments but returns nothing, leaving the effect invisible in the signature.",
+          "suggestion": "Return the match, or rename to signal mutation."
+        },
+        {
+          "line": 138,
+          "category": "control_flow",
+          "severity": "minor",
+          "identifier": "NumSubexp",
+          "message": "Comparing NumSubexp to len(idxs)/2 relies on an unstated pairing invariant in idxs.",
+          "suggestion": "Introduce a named local for the pair count."
+        },
+        {
+          "line": 139,
+          "category": "error_handling",
+          "severity": "major",
+          "identifier": "panic",
+          "message": "A bad route template panics rather than returning an error to the caller who supplied it.",
+          "suggestion": "Propagate an error instead of panicking."
+        },
+        {
+          "line": 402,
+          "category": "concurrency",
+          "severity": "major",
+          "identifier": "mutex",
+          "message": "Cache access is unsynchronised and can race under concurrent matching.",
+          "suggestion": "Add a mutex or precompile."
+        }
+      ]
+    }
+  ]
+}
